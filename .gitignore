@@ -1,16 +1,72 @@
+# QML caches and language server settings
 *.qmlc
 *.jsc
 .qmlls.ini
-.DS_Store
 
 # Temp files an interrupted fcitx5 save leaves beside its target.
 fcitx5/conf/*_??????
 fcitx5/*_??????
+
 # fcitx5's own list of the keyboard layouts, built from xkeyboard-config.
 fcitx5/conf/cached_layouts
 
-__pycache__/
-*.pyc
-
 # Per-machine deviations from the tracked preset hypr/monitor_settings.lua.
 hypr/monitor_settings.local.lua
+
+# Python caches
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# AI tool artifacts
+.agent/
+.agents/
+.aider*
+.augment/
+.claude/
+.cline/
+.codeium/
+.codex/
+.continue/
+.crush/
+.cursor/
+.devin/
+.factory/
+.gemini/
+.junie/
+.kiro/
+.mcp.json
+.opencode/
+.qwen/
+.roo/
+.roomodes
+.serena/
+.specstory/
+.windsurf/
+_agent/
+_agents/
+opencode.json
+opencode.jsonc
+.clinerules
+.cursorrules
+.github/copilot-instructions.md
+.github/instructions/
+.goosehints
+.hermes.md
+.roorules*
+.rules
+.windsurfrules
+AGENT.md
+AGENTS.local.md
+AGENTS.override.md
+CLAUDE.local.md
+CRUSH.local.md
+CRUSH.md
+HERMES.md
+QWEN.md
+WARP.md
