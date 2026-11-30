@@ -3,7 +3,7 @@
 A Wayland desktop on Hyprland with a status bar written in QML for
 quickshell. The tracked files are one laptop's settings, kept as the preset.
 
-- Read `README.md` first. It covers the premise, the layout, how
+- `README.md` covers the premise, the layout, how
   `install.sh` places each file, the bar, and the checks. Its section "The
   bar" has notes for editing the QML. `theme/DESIGN.md` says where each
   colour is written today and designs a theme generator that does not exist
