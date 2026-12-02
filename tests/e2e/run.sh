@@ -453,7 +453,10 @@ else
         input move 1280 720 sleep 200 key ctrl alt 111 sleep 300
         wait_for 3 session_dialog_open
         check "the dialog opens on its first entry, whatever lands under the pointer" test "$(ipc e2e sessionRow)" = 0
-        input move 1284 724 sleep 50 move 1288 728 sleep 200
+        # Three short moves, as a hand makes: after two, the row of a dialog
+        # just mapped under the pointer stayed unlit in every run (2026-12-03,
+        # Hyprland 0.57.2, Qt 6.12.1).
+        input move 1284 724 sleep 50 move 1288 728 sleep 50 move 1292 732 sleep 200
         check "and the entry under the pointer lights once it moves" test "$(ipc e2e sessionRow)" != 0
         input key 1 sleep 100
         wait_for 2 lacks_layer quickshell:powermenu
@@ -672,7 +675,10 @@ EOF
 # taken while the menu was closed. No taller than the menu, its foot's line
 # left out: under it are the desktop's widgets, whose graphs move between the
 # two captures and which the menu's shadow darkens, either read as part of
-# what opened.
+# what opened. The pointer is moved off it before a capture read as closed:
+# the nested compositor draws the pointer into captures, and on the picked
+# mark it outlasts the check (cursor:inactive_timeout is 5 s). Moving it does
+# not close the menu, which only a pick or a click outside it does.
 PICKER_AREA="0,40 760x356"
 picker_open() { shot -g "$PICKER_AREA" "$WORK/picker.png" && python3 "$REPO/tests/e2e/picker.py" "$WORK/picker-closed.png" "$WORK/picker.png" > "$WORK/picker.json"; }
 picker_closed() { shot -g "$PICKER_AREA" "$WORK/picker-now.png"; python3 "$REPO/tests/e2e/picker.py" "$WORK/picker-closed.png" "$WORK/picker-now.png" >/dev/null; [[ $? == 1 ]]; }
@@ -690,6 +696,7 @@ if (( ! PIL )); then
 elif ! { x=""; wait_for 5 steady badge_x; }; then
     fail "the badge: no glyph at the bar's left end"
 else
+    input move 2000 600 sleep 100
     shot -g "$PICKER_AREA" "$WORK/picker-closed.png"
     if open_picker; then
         pass "a click on the badge opens its menu"
@@ -700,6 +707,7 @@ else
         read -r tx ty < <(jq -r --argjson i "$i" '.tiles[$i] | "\(.x) \(.y + 40)"' "$WORK/picker.json")
         input move "$tx" "$ty" sleep 200 click sleep 100
         check "a mark picked from it is the badge" wait_for 3 badge_is void
+        input move 2000 600 sleep 100
         check "the menu closes on the pick" wait_for 3 picker_closed
         check "the pick is kept" file_is "$WORK/state/quickshell/bar/badge" void
         reload_bar
