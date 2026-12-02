@@ -1363,6 +1363,10 @@ ShellRoot {
         check("share: every window under one key", Object.keys(ScreenShare.shares), ["window,"]);
         ScreenShare.take("0,window,the title it has now");
         check("share: a window share stops under another name", Object.keys(ScreenShare.shares), []);
+        ScreenShare.take("1,workspace,2");
+        check("share: every workspace under one key", Object.keys(ScreenShare.shares), ["workspace,"]);
+        ScreenShare.take("0,workspace,renamed");
+        check("share: a workspace share stops under another name", Object.keys(ScreenShare.shares), []);
         // Hyprland's stop over a still screen, while a program is linked to
         // the screen's stream: the share and its clock go on.
         ScreenShare.streamed = true;
@@ -1387,6 +1391,27 @@ ShellRoot {
         ScreenShare.shares = { "monitor,HEADLESS-1": { since: lasted, count: 1 } };
         ScreenShare.take("0,monitor,HEADLESS-1");
         check("share: with no stream a stop ends a share that has lasted", Object.keys(ScreenShare.shares), []);
+        // What the island names, and what the screensaver keeps up.
+        ScreenShare.shares = { "workspace,": { since: lasted, count: 1 }, "window,": { since: lasted, count: 1 } };
+        ScreenShare.settle();
+        check("share: a workspace named before a window", ScreenShare.kind, "workspace");
+        check("share: a workspace or a window holds every display", ScreenShare.holdsEvery, true);
+        ScreenShare.shares = { "monitor,HEADLESS-2": { since: lasted, count: 1 }, "workspace,": { since: lasted, count: 1 } };
+        ScreenShare.settle();
+        check("share: a whole screen named before a workspace", ScreenShare.kind, "monitor");
+        check("share: a shared screen holds its own display", ScreenShare.holdsOutputs, ["HEADLESS-2"]);
+        ScreenShare.shares = { "region,HEADLESS-1": { since: lasted, count: 1 } };
+        ScreenShare.settle();
+        check("share: a part of a screen holds that display alone",
+              [ScreenShare.holdsEvery, ScreenShare.holdsOutputs], [false, ["HEADLESS-1"]]);
+        ScreenShare.shares = { "future,": { since: lasted, count: 1 } };
+        ScreenShare.settle();
+        check("share: a kind not known here holds every display and goes unnamed",
+              [ScreenShare.holdsEvery, ScreenShare.kind], [true, ""]);
+        ScreenShare.shares = {};
+        ScreenShare.settle();
+        check("share: none on holds nothing", [ScreenShare.active, ScreenShare.holdsEvery, ScreenShare.holdsOutputs],
+              [false, false, []]);
         check("share: the clock under an hour", ScreenShare.clockText(61000), "1:01");
         check("share: the clock past an hour", ScreenShare.clockText(3723000), "1:02:03");
         check("share: the clock before its first second", ScreenShare.clockText(-5), "0:00");

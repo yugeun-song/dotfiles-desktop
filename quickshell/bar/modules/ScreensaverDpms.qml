@@ -51,7 +51,7 @@ import qs.services
 // so both its clocks start over.
 //
 // Nothing goes dark while the Displays panel is open (`paused`), and a
-// shared display stays up while the share lasts (`shareHolds`, from
+// shared display stays up while the share lasts (`held`, from
 // ScreenShare). A region shot or colour pick lifts the black while it runs
 // (`lifted`). A reload hands the dark displays to the new instance (`kept`),
 // as ScreenShare hands on the shares; when the bar stops, bar.service lights
@@ -251,13 +251,6 @@ Scope {
         }
     }
 
-    // A shared display (a call, a recording) must not go dark: a shared
-    // output is held up, and a shared window holds every display, since its
-    // frames are drawn with its monitor's. Which shares have lasted, and so
-    // count, is ScreenShare's to say.
-    readonly property bool shareHoldsAll: ScreenShare.lasting.some(s => s.type === "window")
-    readonly property var shareHolds: ScreenShare.lasting.filter(s => s.type !== "window").map(s => s.name)
-
     Variants {
         model: Quickshell.screens
 
@@ -268,7 +261,10 @@ Scope {
 
             readonly property string name: slot.modelData?.name ?? ""
             readonly property int minutes: Screensaver.minutesByName[slot.name] ?? 0
-            readonly property bool held: root.paused || root.shareHoldsAll || root.shareHolds.includes(slot.name)
+            // A shared display (a call, a recording) must not go dark. Which
+            // shares have lasted, and which displays each holds up, is
+            // ScreenShare's to say.
+            readonly property bool held: root.paused || ScreenShare.holdsEvery || ScreenShare.holdsOutputs.includes(slot.name)
             readonly property bool armed: slot.minutes >= Screensaver.minMinutes && !slot.held
             // In use: the pointer's screen (Hyprland's focused monitor), or
             // the one the keys go to, which keeps its window when the pointer

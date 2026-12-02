@@ -859,7 +859,10 @@ Item {
                                 height: Theme.barLineHeight
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
-                                text: root.shareKind === "window" ? "Sharing a window" : "Sharing screen"
+                                // A part of a screen, or a kind ScreenShare
+                                // does not know, reads as the screen.
+                                text: root.shareKind === "window" ? "Sharing a window"
+                                    : root.shareKind === "workspace" ? "Sharing a workspace" : "Sharing screen"
                                 font.family: Theme.uiFont
                                 font.pixelSize: Theme.menuBarTextSize
                                 color: Theme.islandText

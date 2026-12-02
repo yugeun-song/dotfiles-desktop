@@ -16,9 +16,10 @@ import qs.services
 // a screenshot too, reads as a share until half a second after its last
 // frame, so a share counts once it has lasted (Theme.shareLastsMs). Keyed
 // "monitor,<output>" or "region,<output>" as the event gives them, and
-// "window," for every window share: Hyprland names one by the title as of
-// its next resize, so it may stop under another name. A program that copies
-// the screen any other way is not seen.
+// "<type>," for every other share: Hyprland names a window by its title as
+// of its next resize and a workspace (since 0.57) by its name, which a
+// rename changes, so either may stop under another name. A program that
+// copies the screen any other way is not seen.
 //
 // The event follows the frames, not the share: Hyprland says a copy stopped
 // half a second after its last frame, as a portal share's frames pause
@@ -44,15 +45,26 @@ Singleton {
     // none).
     property bool streamed: false
     // Those that have lasted, as { type, name, since }, set after active,
-    // since and kind so that its handlers find them set: as bindings on it
-    // they read stale there, and the clock and the lookup never started.
+    // since, kind and the holds so that its handlers find them set: as
+    // bindings on it they read stale there, and the clock and the lookup
+    // never started.
     property var lasting: []
     property bool active: false
     // When the longest share still on began; the island's clock runs from it.
     property real since: 0
-    // What the island says is shared: a whole screen before a window before
-    // a part of a screen.
+    // What the island says is shared: the first of `types` on.
     property string kind: ""
+    // What the screensaver keeps up (ScreensaverDpms.qml): a shared screen,
+    // or a part of one, holds that display. Any other share holds every
+    // display: a window's or a workspace's frames are drawn with its
+    // display's, and it can move to another.
+    property bool holdsEvery: false
+    property var holdsOutputs: []
+
+    // The kinds Hyprland names, widest first: a whole screen, a workspace, a
+    // window, a part of a screen. The first and the last name an output.
+    readonly property var types: ["monitor", "workspace", "window", "region"]
+    readonly property var outputTypes: ["monitor", "region"]
 
     // The clock, read again on each whole second of the share.
     property real now: Date.now()
@@ -145,7 +157,7 @@ Singleton {
         if (b < 0)
             return;
         const type = data.slice(a + 1, b);
-        const key = type === "window" ? "window," : data.slice(a + 1);
+        const key = root.outputTypes.includes(type) ? data.slice(a + 1) : `${type},`;
         const next = Object.assign({}, root.shares);
         const entry = next[key];
         if (data.slice(0, a) === "1") {
@@ -186,9 +198,17 @@ Singleton {
         }
         // Only a real change: every one sends the lookup off again.
         if (JSON.stringify(lasting) !== JSON.stringify(root.lasting)) {
+            // A kind Hyprland added after this file was written holds every
+            // display, the safe guess, and is named in the journal.
+            for (const s of lasting) {
+                if (!root.types.includes(s.type))
+                    console.warn(`[share] a share of an unknown kind, "${s.type}": every display is held up`);
+            }
             root.active = lasting.length > 0;
             root.since = lasting.reduce((first, s) => first === 0 || s.since < first ? s.since : first, 0);
-            root.kind = ["monitor", "window", "region"].find(t => lasting.some(s => s.type === t)) ?? "";
+            root.kind = root.types.find(t => lasting.some(s => s.type === t)) ?? "";
+            root.holdsEvery = lasting.some(s => !root.outputTypes.includes(s.type));
+            root.holdsOutputs = lasting.filter(s => root.outputTypes.includes(s.type)).map(s => s.name);
             root.lasting = lasting;
         }
         if (wait > 0) {
