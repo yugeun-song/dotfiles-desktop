@@ -44,7 +44,7 @@ hl.window_rule({
 -- Hyprland, 2026-11-06). This rule comes later, so it wins for these.
 hl.window_rule({
     name = "zoom-helpers",
-    match = { class = ZOOM, title = "^[a-z0-9_ ]*$" },
+    match = { class = ZOOM, title = "^([a-z0-9_ ]*|zoom_clips_[A-Za-z0-9_]+)$" },
     decorate = false,
     no_blur = true,
     no_shadow = true,
@@ -61,7 +61,7 @@ hl.window_rule({
 -- user did not want ("why does it keep following the workspaces?").
 hl.window_rule({
     name = "zoom-share-toolbar",
-    match = { class = ZOOM, title = "^as_toolbar$" },
+    match = { class = ZOOM, title = "^(as_toolbar|zoom_clips_share_toolbar)$" },
     move = "((monitor_w-window_w)/2) 44",
 })
 

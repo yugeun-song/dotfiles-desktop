@@ -7,7 +7,7 @@
 hl.window_rule({ match = { class = ".*" }, suppress_event = "maximize" })
 
 -- Dialogs and pickers float.
-hl.window_rule({ match = { class = "^(xdg-desktop-portal-gtk|xdg-desktop-portal-hyprland)$" }, float = true })
+hl.window_rule({ match = { class = "^(xdg-desktop-portal-gtk|xdg-desktop-portal-hyprland|hyprland-share-picker)$" }, float = true })
 hl.window_rule({ match = { class = "^(org.fcitx.)" }, float = true })
 hl.window_rule({ match = { class = "^(nm-connection-editor)$" }, float = true })
 hl.window_rule({ match = { class = "^(pavucontrol|org.pulseaudio.pavucontrol)$" }, float = true })
