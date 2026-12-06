@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 
 // One part of the island's row (MediaChip.qml): what plays, a call, OBS, a
-// share, or a system event. It opens on the island's spring and shuts on its
+// share, the camera's dot, or a system event. It opens on the island's spring and shuts on its
 // swap curve, uncovered from its left, what it holds fading in once well
 // open; laid out at its full width throughout, so nothing in it reflows.
 Item {
@@ -19,7 +19,8 @@ Item {
     readonly property bool closing: root.open > 0 && !root.wanted
     // Width past what it holds, for a part alone: what plays to the music
     // island's least (MediaChip.musicLeastRow), a call, OBS or a share to the
-    // one width (oneRow); an event gets none. Asked for, and as it is now,
+    // one width (oneRow), the camera's dot to its short notch (cameraRow); an
+    // event gets none. Asked for, and as it is now,
     // eased while the part shows so a part coming or going widens nothing at
     // once.
     property int spread: 0
@@ -37,7 +38,7 @@ Item {
 
     default property alias content: holder.data
 
-    // The pill's own height: the row it sits in takes its height from its
+    // The island's row's own height: the row it sits in takes its height from its
     // parts, so a part sized by that row came out with none.
     width: root.span
     height: Theme.islandHeight

@@ -59,6 +59,19 @@ Row {
         return "UTC" + sign + h + (m === 0 ? "" : ":" + (m < 10 ? "0" : "") + m);
     }
 
+    // A camera taking pictures (services/CameraUse.qml), whatever program
+    // reads it: a green pill with a camera's glyph at the head of the group,
+    // as in the user's reference (2026-12-06), the island's green dot beside
+    // it. Only while one is, so presence is the reading; a light, not a
+    // button.
+    StatusItem {
+        visible: CameraUse.capturing
+        icon: Theme.iconVideo
+        iconScale: Theme.statusIconBoostMore
+        active: true
+        activeFill: Theme.islandGreen
+    }
+
     // Only while the cameras are off (services/Camera.qml): presence is the
     // reading, like caps lock. Red when the switch is off and a camera is on
     // anyway, amber when a camera stayed off after turning them on.

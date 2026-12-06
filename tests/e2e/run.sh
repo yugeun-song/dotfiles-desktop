@@ -142,6 +142,7 @@ benv() {
         XDG_STATE_HOME="$WORK/state" XDG_CONFIG_HOME="$WORK/config" XDG_CACHE_HOME="$WORK/cache" \
         XDG_DATA_DIRS="$WORK/data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
         CAMERA_SWITCH_SYSTEM="$WORK/bin/camera-switch-stub" CAMERA_SWITCH_FILE="$WORK/camera-off" \
+        CAMERA_USE_DEV="$WORK/camera-use/dev" CAMERA_USE_SYS="$WORK/camera-use/sys" CAMERA_USE_UDEV="$WORK/camera-use/udev" \
         KEYFEED_SYSTEM="$WORK/keyfeed-stub" PATH="$WORK/bin:$PATH" BAR_VIZ_DEMO=1 \
         KEYFEED_SOCKET="$WORK/keyfeed/socket" KEYFEED_HOLD_DETACHED=1 BAR_WALLPAPER="$WORK/desk.png" \
         BAR_TRAY_HIDERS="[{\"process\": \"e2e-hider\", \"entry\": \"e2e-hider\", \"name\": \"Hider\", \"icon\": \"$WORK/hider.png\"}]" "$@"
@@ -243,7 +244,9 @@ for tool in ddcutil brightnessctl canberra-gtk-play; do
     chmod +x "$WORK/bin/$tool"
 done
 # The camera indicator reads a switch that is on, with no camera: the bar
-# under test must not read this machine's cameras or watch its devices.
+# under test must not read this machine's cameras or watch its devices. The
+# camera light's helper, should it start, watches empty stand-ins.
+mkdir -p "$WORK/camera-use/dev" "$WORK/camera-use/sys" "$WORK/camera-use/udev"
 cat > "$WORK/bin/camera-switch-stub" <<'EOF'
 #!/bin/sh
 echo '{"switch": "on", "busy": false, "cameras": [], "power_switches": [], "missing": []}'
@@ -1482,27 +1485,29 @@ EOF
     fi
 fi
 
-# 25. The island, a black pill in the bar's middle (Theme.islandColor) with
-# its cover and a line of text: there while a player has a track, paused too
-# until the player closes (the user, 2026-10-26), gone when Super+M switches
-# it off (kept in the bar's state). A hover grows the pill itself into the
-# player from the screen's edge, in the island's fill (Appearance.islandFill,
-# the user, 2026-11-11): over this run's desktop, too dark for black, the
-# bar's cream, what it holds turned dark. Nothing of the pill is left in the
-# bar, which runs on beside it; the card
+# 25. The island, a black notch hung from the screen's edge in the bar's
+# middle (Theme.islandColor) with its cover and a line of text: there while a
+# player has a track, paused too until the player closes (the user,
+# 2026-10-26), gone when Super+M switches it off (kept in the bar's state). A
+# hover grows the notch itself into the player, in the island's fill
+# (Appearance.islandFill, the user, 2026-11-11): over this run's desktop, too
+# dark for black, the bar's cream, what it holds turned dark. Nothing of the
+# notch is left in the bar, which runs on beside it; the card
 # stays while its play-pause pauses and goes when the pointer leaves or the
 # switch turns it off. Then what plays as wide as it needs and no wider than
 # the music island's most (half the bar's idle width), an event as wide as it
-# holds, over what plays as alone, and a call and OBS as parts of their own,
-# from the probe. Its pixels are read between the groups, 820 to 1720, down
+# holds, over what plays as alone, a call and OBS as parts of their own, and
+# the camera light (a green dot alone in a short notch, and a green pill at
+# the head of the status items), from the probe. Its pixels are read between the groups, 820 to 1720, down
 # the bar or the rows asked for.
 # mprisapp.py plays on the suite's bus; its cover is a magenta square.
 mark=$(output_mark)
 # The grown island's fill as the bar has it for this screen, "#rrggbb".
 grown_fill() { ipc appearance island HEADLESS-2; }
-# The pill's count is of its colour, the second argument: black, as the pill
-# in the bar stays, unless the grown island's fill is asked for. Its text is
-# light ink, and white alone (the pill's title) is told from the cream.
+# The notch's count is of its colour, the second argument: black, as the
+# notch in the bar stays, unless the grown island's fill is asked for. Its
+# text is light ink, and white alone (the notch's title) is told from the
+# cream.
 island_pixels() {
     shot -g "820,0 900x${1:-34}" "$WORK/island.png" 2>/dev/null || return 1
     python3 -c 'import sys; from PIL import Image
@@ -1511,20 +1516,21 @@ rgb = [px[i:i + 3] for i in range(0, len(px), 3)]
 fill = [int(sys.argv[2][i:i + 2], 16) for i in (1, 3, 5)]
 ink = sum(1 for r, g, b in rgb if r > 150 and g > 150 and b > 100)
 cover = sum(1 for r, g, b in rgb if r > 180 and g < 90 and b > 110)
-pill = sum(1 for c in rgb if all(abs(a - b) < 6 for a, b in zip(c, fill)))
+notch = sum(1 for c in rgb if all(abs(a - b) < 6 for a, b in zip(c, fill)))
 white = sum(1 for r, g, b in rgb if r > 200 and g > 200 and b > 225)
-print(ink, cover, pill, white)' "$WORK/island.png" "${2:-#000000}"
+print(ink, cover, notch, white)' "$WORK/island.png" "${2:-#000000}"
 }
 island_shows() { local t c p w; read -r t c p w < <(island_pixels) && (( t > 100 && c > 40 && p > 2000 )); }
 island_gone() { local t c p w; read -r t c p w < <(island_pixels) && (( t < 5 && c < 5 && p < 5 )); }
 # The bar's last row in its own colour (Theme.bg, #0f111b; no edge line
-# since 2026-10-27): under the island's middle, and beside it to the left.
+# since 2026-10-27) or the notch's black, which reaches it: under the
+# island's middle, and beside it to the left.
 bar_row_pixels() {
     shot -g "0,36 2560x1" "$WORK/row.png" 2>/dev/null || return 1
     python3 -c 'import sys; from PIL import Image
 im = Image.open(sys.argv[1]).convert("RGB"); px = list(im.tobytes())
 rgb = [px[i:i + 3] for i in range(0, len(px), 3)]
-bar = [abs(r - 15) <= 3 and abs(g - 17) <= 3 and abs(b - 27) <= 3 for r, g, b in rgb]
+bar = [(abs(r - 15) <= 3 and abs(g - 17) <= 3 and abs(b - 27) <= 3) or max(r, g, b) <= 3 for r, g, b in rgb]
 print(sum(bar[1000:1560]), sum(bar[200:900]))' "$WORK/row.png"
 }
 # Under the bar, once the island has grown: its fill over the desktop, and
@@ -1575,11 +1581,11 @@ else
         test "${below:-0}" -gt 20000 -a "${cover:-0}" -gt 1500
     check "in the bar's cream over this desktop, too dark for black" test "$fill" = "#ecf0c1"
     # Above the grown card, whose padding (20 px) starts at the screen's edge:
-    # the rows the pill's cover and title cross, its own cover and title not.
-    read -r _ small pill white < <(island_pixels 20 "$fill")
-    echo "e2e: the bar's middle meanwhile: white ${white:-?}, cover ${small:-?}, fill ${pill:-?}"
-    check "and the pill in the bar has given way to it: none of its cover or text is left there" \
-        test "${small:-999}" -lt 5 -a "${white:-999}" -lt 5 -a "${pill:-0}" -gt 2000
+    # the rows the notch's cover and title cross, its own cover and title not.
+    read -r _ small notch white < <(island_pixels 20 "$fill")
+    echo "e2e: the bar's middle meanwhile: white ${white:-?}, cover ${small:-?}, fill ${notch:-?}"
+    check "and the notch in the bar has given way to it: none of its cover or text is left there" \
+        test "${small:-999}" -lt 5 -a "${white:-999}" -lt 5 -a "${notch:-0}" -gt 2000
     read -r joint beside < <(bar_row_pixels)
     echo "e2e: the bar's last row: ${joint:-?} of it under the island's middle, ${beside:-?} beside"
     check "the grown island lies over the bar's middle, the bar running on beside it" \
@@ -1593,8 +1599,8 @@ else
     check "its play-pause reaches the player" wait_for 3 logged "$WORK/mpris.log" Pause
     check "and the card stays open under the pointer though paused" card_open
     input move 2000 600 sleep 900
-    check "paused and left, the card closes and the pill is back" wait_for 3 card_closed
-    check "and the pill is back in the bar" wait_for 3 island_shows
+    check "paused and left, the card closes" wait_for 3 card_closed
+    check "and the notch is back in the bar" wait_for 3 island_shows
     island_shows || echo "e2e: paused and left: island $(island_pixels), card $(card_pixels)"
     read -r joint beside < <(bar_row_pixels)
     check "and the bar is whole again where the island hung" test "${joint:-0}" -gt 500
@@ -1675,8 +1681,34 @@ print(green, red)' "$WORK/tones.png"
     ipc e2e obsFeed '{"op":5,"d":{"eventType":"RecordStateChanged","eventData":{"outputActive":false,"outputState":"OBS_WEBSOCKET_OUTPUT_STOPPED"}}}' >/dev/null
     check "and goes when it stops" wait_for 3 island_lacks obs
     check "the island goes with the last thing on it" wait_for 5 island_gone
+    # The camera light (services/CameraUse.qml): the island's green dot, in
+    # a short notch of its own, and a green pill at the head of the status
+    # items, counted at the bar's right.
+    camera_pill_pixels() {
+        shot -g "1600,0 960x36" "$WORK/status.png" 2>/dev/null || return 1
+        python3 -c 'import sys; from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB"); px = list(im.tobytes())
+rgb = [px[i:i + 3] for i in range(0, len(px), 3)]
+print(sum(1 for r, g, b in rgb if g > 150 and r < 110 and b < 130 and g - r > 70))' "$WORK/status.png"
+    }
+    ipc e2e cameraFake true >/dev/null
+    check "a camera taking pictures shows as a part of its own" wait_for 3 island_has camera
+    sleep 0.8
+    read -r green red < <(tone_pixels)
+    check "as the island's green dot" test "${green:-0}" -gt 20
+    alone=$(island_width)
+    echo "e2e: the camera's notch alone ${alone:-?} wide"
+    check "alone, in a notch shorter than another part's" test "${alone:-0}" -gt 40 -a "${alone:-999}" -lt 200
+    read -r lit < <(camera_pill_pixels)
+    echo "e2e: the camera's pill: ${lit:-?} of its green at the bar's right"
+    check "and as a green pill at the head of the status items" test "${lit:-0}" -gt 200
+    ipc e2e cameraFake false >/dev/null
+    check "the dot goes when the camera stops" wait_for 3 island_lacks camera
+    read -r lit < <(camera_pill_pixels)
+    check "and the pill with it" test "${lit:-999}" -lt 5
+    check "the island goes with it" wait_for 5 island_gone
     check "the island's files raised no QML warning" \
-        quiet_since "$mark" '[@/](MediaChip|MediaPopup|MediaPlayer|IslandShape|IslandPart|IslandEvent|IslandActivities|IslandButton|Visualizer|Media|Island|Calls|Obs|ObsSocket)\.qml'
+        quiet_since "$mark" '[@/](MediaChip|MediaPopup|MediaPlayer|IslandShape|IslandPart|IslandEvent|IslandActivities|IslandButton|Visualizer|Media|Island|Calls|Obs|ObsSocket|CameraUse|StatusItems)\.qml'
 fi
 
 # 26. A screen share on the island (services/ScreenShare.qml): wf-recorder

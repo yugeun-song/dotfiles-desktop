@@ -248,10 +248,12 @@ sidebar face (`kde/dolphin.qss`), a trimmed toolbar
 ```
 left     distribution badge, the ten workspaces, applications running with no
          window, the focused window's application
-centre   the island: what is playing (paused too), a call, OBS recording or
-         live, a screen share, the system's events; Super+M hides it all
-right    cameras off, caps lock, input method, alarm, network, bluetooth,
-         sound, cpu, memory, battery, notifications, weather, clock, session
+centre   the island, a notch hung from the screen's top edge: what is playing
+         (paused too), a call, OBS recording or live, a screen share, a
+         camera in use, the system's events; Super+M hides it all
+right    camera in use, cameras off, caps lock, input method, alarm, network,
+         bluetooth, sound, cpu, memory, battery, notifications, weather,
+         clock, session
 ```
 
 Glyphs and short readouts, coloured only past a limit (CPU and memory 90%,
@@ -385,6 +387,12 @@ no camera at all. It reads `camera-switch status --json` on events only: the
 key, udev's device events (`udevadm monitor`), the switch file, a bar start.
 A reading taken while a switch is mid-action is not shown; failed reads keep
 the last one and retry with backoff.
+
+While a camera takes pictures, whatever program reads it, the bar shows a
+green pill at the head of its status items and a green dot on the island
+(`services/CameraUse.qml`). `scripts/camera-use.py` reads it from the USB
+streaming interface's alternate setting, or for other cameras from a
+capture node held open; it opens no camera and runs only while one is on.
 
 `camera/camera-switch.py` finds cameras from what the kernel publishes
 (capture nodes udev classified, USB video-class interfaces), never from a

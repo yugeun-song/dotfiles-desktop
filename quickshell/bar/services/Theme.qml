@@ -198,13 +198,15 @@ Singleton {
     // ---------------------------------------------------------------------
     // The media chip in the bar, the island, and the player it grows into.
     // ---------------------------------------------------------------------
-    // The chip is an island (MediaChip.qml): a black pill set in the bar's
-    // middle, clear of its edges, after the user's reference (2026-10-26: a
-    // "Charging" pill in a menu bar), a capsule three quarters of the
-    // bar's height. The cover is square, as far in from the pill's edges as
-    // the pill is from the bar's.
+    // The chip is an island (MediaChip.qml): a black notch hung from the
+    // screen's top edge in the bar's middle, the bar's full height, its upper
+    // corners flared into the edge and its lower ones round, after the
+    // user's reference (2026-12-06: a laptop's notch in its menu bar; a pill
+    // set in the bar before). What it holds keeps the pill's row, three
+    // quarters of the bar's height and centred in it; the cover is square,
+    // as far in from that row's edges as the row is from the bar's.
     readonly property color islandColor:   "#000000"
-    // As much bar above the pill as below: a pixel's difference the user saw
+    // As much bar above the row as below: a pixel's difference the user saw
     // (2026-10-26).
     readonly property int islandInset:     root.px(4)
     readonly property int islandHeight:    root.barHeight - root.islandInset * 2
@@ -304,12 +306,12 @@ Singleton {
         const h = Math.floor(s / 3600);
         return h > 0 ? `${h}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
     }
-    // The grown island (MediaPopup.qml), hung from the screen's top edge as a
-    // notch is: its flares into that edge, its lower corners, and how far
-    // into the growth the pill reaches the edge.
+    // The notch's flares into the screen's top edge, in the bar and grown
+    // alike; its lower corners in the bar, a third of its height as the
+    // reference's are; and grown (MediaPopup.qml).
     readonly property int islandEarRadius:   root.px(10)
+    readonly property int islandNotchRadius: root.px(11)
     readonly property int islandPanelRadius: root.px(22)
-    readonly property real islandAttachAt:   0.3
     // How quickly what the pill holds leaves before the player takes it over,
     // and comes back after; short, since the growth waits on it (the user,
     // 2026-10-26: the growth read slow).
@@ -343,11 +345,11 @@ Singleton {
     // OutCubic at its speed (the user, 2026-10-26): on the parts' curve,
     // which starts gently, it read slow.
     readonly property int islandGrowMs:     root.notifEnterMs
-    // The pill comes and goes through a point, as the user asked (2026-10-26:
-    // a black hole): a point grows into a dot the pill's height (islandDotAt
-    // of the way) that stretches into the pill on the spring above. Going,
-    // it sinks a little at once (to islandSink), then is drawn into its
-    // middle faster and faster.
+    // The notch comes and goes through a point on the screen's edge, as the
+    // pill did (the user, 2026-10-26: a black hole): a point grows into a tab
+    // as wide as the bar is high (islandDotAt of the way) that stretches into
+    // the notch on the spring above. Going, it sinks a little at once (to
+    // islandSink), then is drawn into that point faster and faster.
     readonly property real islandDotAt:      0.4
     readonly property real islandSink:       0.86
     readonly property int islandSinkMs:      110
@@ -360,6 +362,11 @@ Singleton {
     readonly property int shareDotSize:  root.px(8)
     readonly property int shareIconSize: root.trayIconSize
     readonly property int shareGap:      root.px(16)
+    // The camera light on the island (CameraUse.qml): the share's dot in
+    // green, at the row's right end. Alone it keeps a notch about three bar
+    // heights wide, as the reference's notch with its dot is a short one
+    // (the user, 2026-12-06).
+    readonly property int islandCameraWidth: root.px(100)
     // The calls and OBS on the grown island (IslandActivities.qml): a row
     // each, icon, two lines and round buttons, as the references have them.
     readonly property int islandRowHeight:  root.px(44)
@@ -817,6 +824,9 @@ Singleton {
     // md-camera_off rather than the newer md-webcam_off: every Nerd Font 3
     // carries it.
     readonly property string iconCameraOff: String.fromCodePoint(0xF05DF)
+    // md-video, a camera taking pictures (CameraUse.qml), rendered and
+    // checked beside the off glyph.
+    readonly property string iconVideo:     String.fromCodePoint(0xF0567)
 
     // Rendered and checked, not just found in the cmap (F0A21 exists but is a
     // window grid). One bell for every state: variants repeat the colour and

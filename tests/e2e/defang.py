@@ -308,7 +308,7 @@ probe = '''
                 if (bar.screen && chip)
                     out[bar.screen.name] = { up: chip.up, width: chip.width, widest: chip.widest, music: chip.musicWanted,
                                              call: chip.callWanted, obs: chip.obsWanted, share: chip.shareWanted,
-                                             event: chip.eventWanted };
+                                             camera: chip.cameraWanted, event: chip.eventWanted };
             }
             return JSON.stringify(out);
         }
@@ -324,6 +324,11 @@ probe = '''
         }
         function obsFeed(text: string): void {
             Obs.receive(text);
+        }
+        // A camera taking pictures as the helper would say it: no camera
+        // reaches the nested session.
+        function cameraFake(on: bool): void {
+            CameraUse.capturing = on;
         }
         // One program as a JSON object, or "none": qs's command line takes a
         // bracketed argument for a list and strips the brackets.

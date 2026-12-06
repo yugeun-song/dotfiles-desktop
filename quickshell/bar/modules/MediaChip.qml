@@ -4,17 +4,19 @@ import QtQuick
 import Quickshell.Widgets
 import qs.services
 
-// The island in the bar's middle, after the user's models (NotchNook, then
-// a menu-bar pill): a black pill set in the bar, in the colours of the
-// user's mockups (Theme.island*). It comes out of a point on a spring and
-// goes back into it, sinking and then drawn in (the user, 2026-10-26: a
-// black hole). With what plays on it, it is as wide as that needs, between a
-// least and a most that are shares of the bar's idle width
-// (Theme.islandLeastShare, islandIdleShare), the same for every track;
-// everything else keeps the widths it had (Theme.mediaChipWidth at most,
-// islandMinWidth alone). Less only where the centred island would meet a
-// group. A hover grows it into the player, on this screen only
-// (MediaPopup.qml).
+// The island in the bar's middle, after the user's models (NotchNook, a
+// menu-bar pill, then a laptop's notch): a black notch hung from the
+// screen's top edge, the bar's full height (the user, 2026-12-06; a pill
+// set in the bar before), in the colours of the user's mockups
+// (Theme.island*). It comes out of a point on that edge on a spring and goes
+// back into it, sinking and then drawn in (the user, 2026-10-26: a black
+// hole); with nothing to show there is no notch. With what plays on it, it
+// is as wide as that needs, between a least and a most that are shares of
+// the bar's idle width (Theme.islandLeastShare, islandIdleShare), the same
+// for every track; everything else keeps the widths it had
+// (Theme.mediaChipWidth at most, islandMinWidth alone). Less only where the
+// centred island would meet a group. A hover grows it into the player, on
+// this screen only (MediaPopup.qml).
 //
 // Its parts (IslandPart.qml), side by side as a phone sets activities:
 //   what plays: cover, title and artist, the meter at the right in the
@@ -22,6 +24,8 @@ import qs.services
 //     rest in that colour's companion (the user, 2026-10-26);
 //   a call (Calls.qml) and OBS (Obs.qml), asked for with Zoom and Discord;
 //   a screen share (ScreenShare.qml);
+//   a camera taking pictures (CameraUse.qml): a green dot at the row's right
+//     end, after the user's reference (2026-12-06);
 //   a system event (Island.qml), alone while it lasts.
 // Super+M (Media.islandOn) hides it all, events included (the user,
 // 2026-10-26: all or nothing).
@@ -36,6 +40,7 @@ Item {
     readonly property bool shareShown: Media.islandOn && ScreenShare.active
     readonly property bool callShown: Media.islandOn && Calls.active
     readonly property bool obsShown: Media.islandOn && Obs.active
+    readonly property bool cameraShown: Media.islandOn && CameraUse.capturing
 
     // This bar's screen (Bar.qml): events show on the screen in use only.
     property string screenName: ""
@@ -45,17 +50,20 @@ Item {
         && !card.shown && !card.holding
     readonly property bool eventWanted: root.eventShown && root.eventRoom >= Theme.islandArtSize
 
-    // Each part only where it fits: an event alone; then the share, OBS and
-    // a call, what goes out before what is heard; what plays in what is left.
-    readonly property bool shareWanted: root.shareShown && !root.eventWanted && root.rowRoom >= sharePart.floor
-    readonly property int afterShare: root.rowRoom - (root.shareWanted ? sharePart.compact + Theme.shareGap : 0)
+    // Each part only where it fits: an event alone; then the camera's dot,
+    // the share, OBS and a call, what goes out before what is heard; what
+    // plays in what is left.
+    readonly property bool cameraWanted: root.cameraShown && !root.eventWanted && root.rowRoom >= cameraPart.natural
+    readonly property int afterCamera: root.rowRoom - (root.cameraWanted ? cameraPart.natural + Theme.shareGap : 0)
+    readonly property bool shareWanted: root.shareShown && !root.eventWanted && root.afterCamera >= sharePart.floor
+    readonly property int afterShare: root.afterCamera - (root.shareWanted ? sharePart.compact + Theme.shareGap : 0)
     readonly property bool obsWanted: root.obsShown && !root.eventWanted && root.afterShare >= obsPart.floor
     readonly property int afterObs: root.afterShare - (root.obsWanted ? obsPart.compact + Theme.shareGap : 0)
     readonly property bool callWanted: root.callShown && !root.eventWanted && root.afterObs >= callPart.floor
     readonly property int afterCall: root.afterObs - (root.callWanted ? callPart.floor + Theme.shareGap : 0)
     readonly property bool musicWanted: root.musicShown && !root.eventWanted && root.afterCall >= Theme.islandArtSize
     readonly property int wantedCount: Number(root.musicWanted) + Number(root.callWanted) + Number(root.obsWanted)
-                                       + Number(root.shareWanted) + Number(root.eventWanted)
+                                       + Number(root.shareWanted) + Number(root.cameraWanted) + Number(root.eventWanted)
     readonly property bool wanted: root.wantedCount > 0
     // One thing on it: laid out to the one width, an activity naming itself.
     readonly property bool single: root.wantedCount === 1
@@ -63,15 +71,15 @@ Item {
     // Up until the island has shut, so it is seen going.
     property bool up: false
 
-    // 0 a point, Theme.islandDotAt a dot the pill's height, 1 the pill; past
-    // 1 for a moment as it opens.
+    // 0 a point, Theme.islandDotAt a tab as wide as the bar is high, 1 the
+    // notch; past 1 for a moment as it opens.
     property real openness: 0
     readonly property real roundness: Math.max(0, Math.min(1, root.openness / Theme.islandDotAt))
     readonly property real stretch: Math.max(0, (root.openness - Theme.islandDotAt) / (1 - Theme.islandDotAt))
     // Where the sink before the plunge goes, from where the island was.
     property real sinkTo: Theme.islandSink
 
-    readonly property var parts: [musicPart, callPart, obsPart, sharePart, eventPart]
+    readonly property var parts: [musicPart, callPart, obsPart, sharePart, cameraPart, eventPart]
 
     function follow(): void {
         if (root.wanted) {
@@ -136,13 +144,14 @@ Item {
     }
 
     // After every binding has settled: read in a source's change handler,
-    // `wanted` was stale (measured), and a part shut early drew the pill
-    // into a dot ahead of the island's own motion.
+    // `wanted` was stale (measured), and a part shut early drew the island
+    // into a dot ahead of its own motion.
     onWantedChanged: Qt.callLater(root.follow)
     onMusicWantedChanged: Qt.callLater(root.follow)
     onCallWantedChanged: Qt.callLater(root.follow)
     onObsWantedChanged: Qt.callLater(root.follow)
     onShareWantedChanged: Qt.callLater(root.follow)
+    onCameraWantedChanged: Qt.callLater(root.follow)
     onEventWantedChanged: Qt.callLater(root.follow)
     Component.onCompleted: root.follow()
 
@@ -277,16 +286,18 @@ Item {
     // the desk.
     property int room: 0
     property real idle: 0
+    // The room less the flares, which stand out beside the notch's body.
+    readonly property int bodyRoom: Math.max(0, root.room - 2 * Theme.islandEarRadius)
 
     // The music island's most and least, never under the floor: within them
     // what plays is as wide as it needs, not stretched past it (the user,
     // 2026-10-26). The room wins over both, off the groups.
-    readonly property int musicWidest: Math.min(root.room, Math.max(Theme.islandFloorWidth,
+    readonly property int musicWidest: Math.min(root.bodyRoom, Math.max(Theme.islandFloorWidth,
                                                                    Math.round(Theme.islandIdleShare * root.idle)))
     readonly property int musicLeast: Math.min(root.musicWidest, Math.max(Theme.islandFloorWidth,
                                                                           Math.round(Theme.islandLeastShare * root.idle)))
     // Everything else keeps the widths it had (the user, 2026-10-26).
-    readonly property int otherWidest: Math.min(root.room, Theme.mediaChipWidth + Theme.islandPadX * 2)
+    readonly property int otherWidest: Math.min(root.bodyRoom, Theme.mediaChipWidth + Theme.islandPadX * 2)
 
     // The island's most, the music island's while what plays is on it, and
     // the rows, less the side padding: several parts share the row, what
@@ -303,13 +314,15 @@ Item {
     readonly property int eventRoom: Math.max(0, root.otherWidest - Theme.islandPadX * 2)
     readonly property int musicLeastRow: Math.max(0, root.musicLeast - Theme.islandPadX * 2)
     readonly property int oneRow: Math.max(0, Math.min(root.otherWidest, Theme.islandMinWidth) - Theme.islandPadX * 2)
+    readonly property int cameraRow: Math.max(0, Math.min(root.otherWidest, Theme.islandCameraWidth) - Theme.islandPadX * 2)
 
     // What the others leave to what plays, as far as each has opened: the
     // title gives way while they come in, rather than the island jumping.
     readonly property int musicRoom: Math.max(0, root.rowRoom
         - Math.round((callPart.full + Theme.shareGap) * Math.min(1, callPart.open))
         - Math.round((obsPart.full + Theme.shareGap) * Math.min(1, obsPart.open))
-        - Math.round((sharePart.full + Theme.shareGap) * Math.min(1, sharePart.open)))
+        - Math.round((sharePart.full + Theme.shareGap) * Math.min(1, sharePart.open))
+        - Math.round((cameraPart.full + Theme.shareGap) * Math.min(1, cameraPart.open)))
 
     // Below this the title is dropped rather than elided to nothing.
     readonly property int titleFloor: Theme.px(56)
@@ -374,11 +387,14 @@ Item {
     readonly property int obsGap: root.gapBetween(obsPart.open, Math.max(musicPart.open, callPart.open))
     readonly property int shareGapNow: root.gapBetween(sharePart.open,
         Math.max(musicPart.open, callPart.open, obsPart.open))
-    readonly property int eventGap: root.gapBetween(eventPart.open,
+    readonly property int cameraGap: root.gapBetween(cameraPart.open,
         Math.max(musicPart.open, callPart.open, obsPart.open, sharePart.open))
+    readonly property int eventGap: root.gapBetween(eventPart.open,
+        Math.max(musicPart.open, callPart.open, obsPart.open, sharePart.open, cameraPart.open))
 
     readonly property int rowWidth: musicPart.span + root.callGap + callPart.span + root.obsGap + obsPart.span
-                                    + root.shareGapNow + sharePart.span + root.eventGap + eventPart.span
+                                    + root.shareGapNow + sharePart.span + root.cameraGap + cameraPart.span
+                                    + root.eventGap + eventPart.span
 
     // cava holds a capture stream, so it runs only while what plays shows and
     // plays. A Binding with RestoreNone, so a bar copy torn down on a monitor
@@ -396,8 +412,8 @@ Item {
     implicitWidth: 2 * Math.ceil((root.rowWidth + Theme.islandPadX * 2) / 2)
     implicitHeight: Theme.barHeight
 
-    // What the pill holds fades before the player takes the island over and
-    // after it gives it back: the two surfaces hand over an empty pill.
+    // What the notch holds fades before the player takes the island over and
+    // after it gives it back: the two surfaces hand over an empty notch.
     property real handFade: card.shown || card.alive ? 0 : 1
 
     Behavior on handFade {
@@ -431,41 +447,42 @@ Item {
         text: obsLabel.text
     }
 
-    // ---- the pill ----------------------------------------------------------
+    // ---- the notch ---------------------------------------------------------
 
-    // A dot, then stretched, round at its ends at every size; what it holds
-    // shrinks and fades toward the same point, gone before the dot. As far
-    // from the bar's top as from its bottom (Theme.islandHeight).
-    readonly property int pillTop: Theme.islandInset
-
+    // Grown down from the screen's edge into a tab, then stretched; its
+    // flares and lower corners as they fit at every size. What it holds is
+    // centred in the bar, as the bar's words are, and shrinks and fades
+    // toward the notch's middle, gone before the tab.
     Item {
         id: body
 
         x: Math.round((root.width - body.width) / 2)
-        y: root.pillTop + (Theme.islandHeight - body.height) / 2
-        height: Math.round(Theme.islandHeight * root.roundness)
-        width: Math.round(body.height + Math.max(0, root.width - Theme.islandHeight) * root.stretch)
+        // At the bar's outer edge: the bottom one for a bar at the bottom,
+        // where the shape is turned over.
+        y: Theme.barAtBottom ? root.height - body.height : 0
+        height: Math.round(Theme.barHeight * root.roundness)
+        width: Math.round(body.height + Math.max(0, root.width - Theme.barHeight) * root.stretch)
         // The player draws the island while it holds it.
         visible: !card.holding
 
         IslandShape {
             bodyWidth: body.width
             bodyHeight: body.height
-            round: body.height / 2
-            bottomRound: body.height / 2
+            ear: Theme.islandEarRadius
+            bottomRound: Theme.islandNotchRadius
         }
 
         Item {
             anchors.fill: parent
             clip: true
 
-            // The pill's full size and place, so what it holds is centred
-            // on the pill, not on the bar.
+            // The notch's full size and place, so what it holds is centred
+            // on the notch, not on the bar.
             Item {
                 x: -body.x
-                y: root.pillTop - body.y
+                y: -body.y
                 width: root.width
-                height: Theme.islandHeight
+                height: Theme.barHeight
                 opacity: Math.max(0, Math.min(1, (root.openness - 0.55) / 0.35)) * root.handFade
                 scale: 0.6 + 0.4 * Math.min(1, root.stretch)
 
@@ -893,6 +910,32 @@ Item {
                     }
 
                     Item {
+                        width: root.cameraGap
+                        height: 1
+                    }
+
+                    // A camera taking pictures: the dot alone, at the right
+                    // end of the notch that it alone keeps short.
+                    IslandPart {
+                        id: cameraPart
+
+                        readonly property int natural: Theme.shareDotSize
+
+                        wanted: root.cameraWanted
+                        spread: root.single && root.cameraWanted ? Math.max(0, root.cameraRow - cameraPart.natural) : 0
+                        full: cameraPart.natural + Math.round(cameraPart.extra)
+
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Theme.shareDotSize
+                            height: Theme.shareDotSize
+                            radius: Theme.shareDotSize / 2
+                            color: Theme.islandGreen
+                        }
+                    }
+
+                    Item {
                         width: root.eventGap
                         height: 1
                     }
@@ -932,7 +975,7 @@ Item {
 
     // A hand, as over all the pointer acts on. Grows only for what has more
     // to show and control (what plays, a call, OBS; the user, 2026-10-26),
-    // and only with the pill out and still: the player takes it over at rest.
+    // and only with the notch out and still: the player takes it over at rest.
     HoverHandler {
         id: hover
 
