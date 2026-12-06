@@ -16,6 +16,10 @@ Item {
 
     readonly property bool wide: root.size !== "small"
     readonly property color tint: Theme.weatherColor(Weather.code, Weather.day)
+    // More than the card's usual padding: at 16 the text ran close to the
+    // edges beside the clock and the calendar (the user, 2026-12-06). At 24
+    // the ink stands about as far in as the clock's figures above and below.
+    readonly property real pad: Theme.widgetPad * 1.5
 
     function degrees(v: int): string {
         return v > -999 ? `${v}°` : "--";
@@ -26,10 +30,10 @@ Item {
 
         readonly property real gap: 8
 
-        x: Theme.widgetPad
-        y: Theme.widgetPad
-        width: (root.wide ? root.width / 2 : root.width) - Theme.widgetPad * 2
-        height: root.height - Theme.widgetPad * 2
+        x: root.pad
+        y: root.pad
+        width: (root.wide ? root.width / 2 : root.width) - root.pad * 2
+        height: root.height - root.pad * 2
 
         Text {
             id: placeText
@@ -83,9 +87,9 @@ Item {
     // The medium card's right half: what the reading says besides.
     Column {
         visible: root.wide && Weather.ready
-        x: root.width / 2 + Theme.widgetPad / 2
+        x: root.width / 2 + root.pad / 2
         anchors.verticalCenter: parent.verticalCenter
-        width: root.width / 2 - Theme.widgetPad * 1.5
+        width: root.width / 2 - root.pad * 1.5
         spacing: 10
 
         Repeater {
