@@ -10,12 +10,12 @@ reported; outside it, the installer refuses rather than half-apply.
 
 | Part | Expected |
 |---|---|
-| Distribution | Arch Linux, the one tested. Recognised by `/etc/os-release` ID, then ID_LIKE: the Arch, Debian/Ubuntu, Fedora/RHEL, openSUSE and Gentoo families, whose package managers the installer's hints name; Void and Alpine are recognised but boot without systemd. Library paths (Qt plugins, VA-API drivers, polkit agents, bash loadables) are looked for in each family's layout |
+| Distribution | Arch Linux, the one tested. Recognized by `/etc/os-release` ID, then ID_LIKE: the Arch, Debian/Ubuntu, Fedora/RHEL, openSUSE and Gentoo families, whose package managers the installer's hints name; Void and Alpine are recognized but boot without systemd. Library paths (Qt plugins, VA-API drivers, polkit agents, bash loadables) are looked for in each family's layout |
 | Init | systemd, with the user manager running the session's units |
 | Compositor | Hyprland 0.56 or later, which reads `hyprland.lua` (hypridle, hyprlock and hyprpaper still read hyprlang `.conf` files) |
 | Shell | quickshell (`qs`) for the bar and every panel |
 | Terminal | kitty, configured by [dotfiles-terminal](https://github.com/yugeun-song/dotfiles-terminal) |
-| KDE pieces | Breeze (GTK theme, icons), plasma-integration (Qt platform theme), Kvantum (Qt widget style), the SpaceduckDark colour scheme; hyprpolkitagent or polkit-kde-agent |
+| KDE pieces | Breeze (GTK theme, icons), plasma-integration (Qt platform theme), Kvantum (Qt widget style), the SpaceduckDark color scheme; hyprpolkitagent or polkit-kde-agent |
 | Also expected | fcitx5 (Hangul), PipeWire, Inter, Pretendard and CaskaydiaCove Nerd Font |
 
 `./install.sh` stops before writing anything when the distribution is not
@@ -40,14 +40,17 @@ hypr/monitor_settings.lua   the output preset; monitor_settings.local.lua beside
 quickshell/bar/      the bar and its panels
 systemd/user/        the session target, one unit per long-running program
 dbus/                fcitx5's D-Bus activation, pointed at its unit
-bin/                 bar and unlock (to ~/.local/bin), recover-desktop (to ~/)
+bin/                 bar, unlock and xdg-terminal-exec (to ~/.local/bin), recover-desktop (to ~/)
 camera/              the camera switch, its polkit action and udev rule (root's)
 keyfeed/             the key overlay's reader and its polkit action (root's)
+pam/                 stepped password-lockout stack (Arch only, to /etc/pam.d/system-auth)
 fontconfig/          font chain (to /etc/fonts/local.conf)
-gtk/ kde/ fcitx5/    GTK and Qt look (colours, the Kvantum theme), Korean input
+gtk/ kde/ fcitx5/    GTK and Qt look (colors, the Kvantum theme), Korean input
+firefox/             user.js and userChrome.css seeded into Firefox profiles
+spotify/             spotify-launcher.conf flags
 packages/            what install.sh installs first (apply.sh)
 tuigreet/            the greeter's look (only when greetd runs tuigreet)
-theme/               colour notes (DESIGN.md) and the cursor theme builder
+theme/               color notes (DESIGN.md) and the cursor theme builder
 tests/               tests/run.sh; --e2e and --vm add the slower suites
 ```
 
@@ -63,7 +66,7 @@ Exit status: 0 everything is in place; 1 stopped, or finished with steps left
 undone (listed at the end, each with its command); 2 usage.
 
 Each step prints as a tree, one `✓` per file written, and a step with
-nothing to do as one dim line; colour only on a terminal, never under
+nothing to do as one dim line; color only on a terminal, never under
 `NO_COLOR`. An update writes only files that differ and reloads only their
 owner: the bar when its tree changed, Hyprland when its config did, the user
 manager when a unit did. The `Spaceduck-Sky` cursor theme is rebuilt only
@@ -83,7 +86,7 @@ Files are copied, never linked: **nothing edited here runs until the
 installer runs again**, and a running unit keeps its old code until it
 restarts. A *mirror* (the Hyprland config and scripts, the quickshell tree,
 `bin/`, the units, the D-Bus service, the Spotify flags, the output preset,
-the Kvantum theme, GTK's colours) is overwritten on every run, file by file.
+the Kvantum theme, GTK's colors) is overwritten on every run, file by file.
 A *seed* (fcitx5, GTK, KDE, hypridle, hyprlock, hyprpaper) is copied once and
 then left to its program, which rewrites it: a newer version from here
 replaces it only while the installed copy is still one this repository wrote.
@@ -92,7 +95,7 @@ here to keep it, or delete the installed file to take this one.
 
 A target whose content this repository did not write (another program
 changed it, or it was there first) is a **conflict**. The installer shows a
-coloured diff with both sides' line numbers and asks: `y` overwrites, `n`
+colored diff with both sides' line numbers and asks: `y` overwrites, `n`
 keeps it and stops there (what came before stays installed), `a` overwrites
 this and every later conflict. Without a terminal the answer is `n`;
 `--force` answers `a`. "Written by this repository" means: the same as the
@@ -178,43 +181,51 @@ on the desktop while the desktop is in view (`modules/VideoWallpaper.qml`, a
 player process of its own, `videowall.qml`, paused when covered and ended
 after a minute of it) and under the lock screen's blur (`LockVideo.qml`).
 
-`Super+Shift+A` (or the control centre's Appearance tile, the bar's menu, the
+`Super+Shift+A` (or the control center's Appearance tile, the bar's menu, the
 picker's Colours…) sets the tone of the bar, its widgets and panels: black,
-white, black or white after the wallpaper, or colours drawn from it and set
+white, black or white after the wallpaper, or colors drawn from it and set
 by hand (`modules/AppearancePanel.qml`, `services/Appearance.qml`,
 `scripts/wall-tone.py`). The island stays black, but turns the bar's cream
 over a dark wallpaper, as the lock screen's notch does (`lock-colours.py`).
 
 The lock screen is Quickshell's (`quickshell/bar/lock.qml`, a process of
 its own that `scripts/lock.sh` starts at a lock and that ends at the
-unlock): it draws `hypr/hyprlock.conf`'s design as `scripts/lock-spec.py`
-reads it from lock-fit.sh's copy, shakes the typed dots and the notch at a
-wrong password, and counts a lockout down. Its words and surfaces take their
-colour per pixel from what lies under them, a video too
-(`shaders/lockink.frag`, compiled by `shaders/build.sh`). When it does not hold the
-session within a few seconds, hyprlock locks with the same design. It shows
-the date, the time, the weather and what plays, with its transport, to
-anyone walking past: the user's trade for the design. `scripts/lock-media.py` draws the track's card, the bar's
-grown island scaled up, kept with its covers in `$XDG_RUNTIME_DIR/hyprlock`
-until the unlock; `scripts/lock-colours.py` picks hyprlock's text colours
-from the wallpaper by the same rules, and `scripts/lock-fit.sh` keeps the panel's proportions on
-every screen. Its island is a notch at the top edge (`LockNotch.qml`) that
-takes the bar's island events, one at a time, a glyph at its left end and a
-number or mark at its right, or a small square of bars while music plays
-(`services/LockIsland.qml`, `scripts/lock-island.sh`; hyprlock reads them
-again only at the bar's SIGUSR2). It comes in over the desktop frosting
-under it, and at the unlock the bar
-sweeps it up off the desktop (`modules/UnlockSweep.qml`). `Ctrl+Alt+Shift+L`
-(Lock visible in the session dialog) is the same lock with the screen left
-showing what it shows, live: `lock.sh --glass` has the compositor draw the
-desktop under it (`session_lock_xray`, for that lock alone) and
-`modules/LockGlass.qml` draws only a prompt, at a key or a motion. `Ctrl+Alt+Shift+U`
-on it starts a new locker when one has crashed: the way out is the
-password, never an unlock without one. Wrong passwords lock for longer the
-more there are (`pam/system-auth`, Arch only, through sudo): from the 10th a
-minute each, two from the 15th, doubling every five to 64 minutes from the
-40th, for the lock screen, sudo and login alike; a right password or a
-reboot clears the count.
+unlock). The locker draws `hypr/hyprlock.conf`'s design as
+`scripts/lock-spec.py` reads the config from `lock-fit.sh`'s copy, shakes
+the typed dots and the notch at a wrong password, and counts a lockout
+down. The locker's words and surfaces take their color per pixel from what
+lies under them, a video too (`shaders/lockink.frag`, compiled by
+`shaders/build.sh`). When Quickshell does not hold the session within a few
+seconds, hyprlock locks with the same design.
+
+The lock screen shows the date, the time, the weather and what plays, with
+playback controls, to anyone walking past: the user's trade for the design.
+`scripts/lock-media.py` draws the track's card, the bar's grown island
+scaled up, kept with its covers in `$XDG_RUNTIME_DIR/hyprlock` until the
+unlock; `scripts/lock-colours.py` picks hyprlock's text colors from the
+wallpaper by the same rules, and `scripts/lock-fit.sh` keeps the panel's
+proportions on every screen. The lock screen's island is a notch at the top
+edge (`LockNotch.qml`) that takes the bar's island events, one at a time, a
+glyph at its left end and a number or mark at its right, or a small square
+of bars while music plays (`services/LockIsland.qml`,
+`scripts/lock-island.sh`; hyprlock reads those events again only at the
+bar's SIGUSR2).
+
+The lock screen comes in over the desktop frosting underneath, and at the
+unlock the bar sweeps the lock surface up off the desktop
+(`modules/UnlockSweep.qml`). `Ctrl+Alt+Shift+L` (Lock visible in the
+session dialog) runs the same lock with the live desktop left visible:
+`lock.sh --glass` has the compositor draw the desktop under the lock
+surface (`session_lock_xray`, for that lock alone) and
+`modules/LockGlass.qml` draws only a password prompt on key press or
+pointer motion.
+
+`Ctrl+Alt+Shift+U` on a crashed locker starts a new locker: the way out is
+the password, never an unlock without one. Wrong passwords lock for longer
+the more there are (`pam/system-auth`, Arch only, through sudo): from the
+10th a minute each, two from the 15th, doubling every five to 64 minutes
+from the 40th, for the lock screen, sudo and login alike; a right password
+or a reboot clears the count.
 
 The clipboard history (`Super+V`, cliphist) lives in `$XDG_RUNTIME_DIR`, a
 tmpfs gone at logout, and `cliphist-expire.timer` drops entries after half
@@ -228,7 +239,7 @@ stored. The installer removes a history an older setup left in
 ## Look
 
 Qt programs draw with Kvantum, in the theme `kde/Kvantum/build.py` writes
-from the bar's colours (run it after a colour change); GTK 3 and 4 take the
+from the bar's colors (run it after a color change); GTK 3 and 4 take the
 same roles over Breeze GTK from `gtk/colors.css`, libadwaita from
 `gtk/gtk-4.0.css`. Chrome and Firefox follow them when set to their GTK or
 system theme; Qt 5 programs need plasma5-integration and kvantum-qt5.
@@ -248,7 +259,7 @@ sidebar face (`kde/dolphin.qss`), a trimmed toolbar
 ```
 left     distribution badge, the ten workspaces, applications running with no
          window, the focused window's application
-centre   the island, a notch hung from the screen's top edge: what is playing
+center   the island, a notch hung from the screen's top edge: what is playing
          (paused too), a call, OBS recording or live, a screen share, a
          camera in use, the system's events; Super+M hides it all
 right    camera in use, cameras off, caps lock, input method, alarm, network,
@@ -256,7 +267,7 @@ right    camera in use, cameras off, caps lock, input method, alarm, network,
          clock, session
 ```
 
-Glyphs and short readouts, coloured only past a limit (CPU and memory 90%,
+Glyphs and short readouts, colored only past a limit (CPU and memory 90%,
 battery 10%). No tooltips: hovering opens only the clock's month and the
 island, grown down out of the bar into the player with a call's and OBS's
 controls; only what a click or the pointer acts on lights up and takes a
@@ -273,7 +284,7 @@ as a program recording a microphone, by no program's name (in PipeWire,
 `scripts/share-apps.py`); OBS through its WebSocket server, which must be
 switched on in OBS (`scripts/obs-auth.py` reads its port and password); the
 system's events in `services/Island.qml`, shown on the screen in use. Its
-colours, `Theme.island*`, are measured off the user's mockups; cover art
+colors, `Theme.island*`, are measured off the user's mockups; cover art
 loads only from local files and `Theme.artHosts`.
 
 An audio device plugged in (USB, the headphone jack, Bluetooth) takes over
@@ -292,7 +303,7 @@ sees the internet answer, so it shows within seconds of connecting. A click
 on it picks the place (`modules/WeatherPanel.qml`), searched by name and
 kept in the bar's state, not here; Seoul by default.
 
-The power button opens the control centre (`modules/ControlCentre.qml`),
+The power button opens the control center (`modules/ControlCentre.qml`),
 laid out after GNOME's quick settings: the sound and where it plays, the
 brightness, Wi-Fi, Bluetooth, the microphone, the cameras and the power
 mode, each section opening in place. Settings go to KDE's network and
@@ -303,7 +314,7 @@ session dialog, the Displays panel and the wallpaper picker
 set through `hypr/scripts/wallpaper.sh`). Only the session dialog dims the
 screen; which panels may stand together is `services/Surfaces.qml`.
 
-The tablet mirror (the control centre's Tablet tile, which finds what can be reached
+The tablet mirror (the control center's Tablet tile, which finds what can be reached
 and connects, `modules/MirrorPanel.qml` for its settings, or its desktop widget) shows an
 Android tablet in a window by scrcpy, to share in a call; USB debugging on the tablet is
 the one step it needs, and Wi-Fi starts through USB, since the firewall takes no mDNS.
@@ -355,14 +366,14 @@ persists in `~/.local/state/quickshell/bar/badge`. Lock and sign out are in
 the session menu.
 
 **Applications with no window**: one whose window was closed but which
-runs on (Zoom, KakaoTalk) shows as a grey icon after the workspaces, only
+runs on (Zoom, KakaoTalk) shows as a gray icon after the workspaces, only
 while it runs. A tray item opens its application on a click and gives its
 own menu, Exit or Quit among the entries, on a right click; hardware and
 system service items stay out, as the right side shows that state. A
 program that hides its window without a tray item (KakaoTalk under Wine,
 `hiders` in `services/Tray.qml`) is found by its process name; its menu
 holds Quit (SIGTERM), and Force quit (SIGKILL) once Quit has had three
-seconds. `Theme.trayIconSaturation: 0` gives the icons their colours. A right
+seconds. `Theme.trayIconSaturation: 0` gives the icons their colors. A right
 click elsewhere on the bar opens its own menu of what the shell offers, with the
 live keys (`modules/BarMenu.qml`, `services/BarOptions.qml`).
 
@@ -452,9 +463,9 @@ and vim2m, and checks the switch against the real uvcvideo and udev.
 ## Credits
 
 The palette combines [Spaceduck](https://github.com/pineapplegiant/spaceduck)
-by pineapplegiant (MIT; background, foreground, greys, selection) and
+by pineapplegiant (MIT; background, foreground, grays, selection) and
 [Tokyo Night](https://github.com/folke/tokyonight.nvim) by folke (Apache-2.0;
-the accents). Only the colour values were taken.
+the accents). Only the color values were taken.
 
 Icons are [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) glyphs,
 written here as code points and drawn from the installed font: Material
@@ -467,8 +478,8 @@ implied.
 
 The file manager's line icons (`kde/icons/SpaceduckLines`, written by
 `kde/icons/build.py`) are [Lucide](https://lucide.dev)'s (ISC; partly from
-Feather, MIT), their paths unchanged and recoloured for KDE; Lucide's
-licence is kept beside them. `install.sh` installs them only once
+Feather, MIT), their paths unchanged and recolored for KDE; Lucide's
+license is kept beside them. `install.sh` installs them only once
 `kde/icons/verify.py` has checked them by hash against Lucide's official Git
 repository (`kde/icons/upstream.lock`), and removes them on a mismatch.
 
@@ -484,20 +495,22 @@ Weather data comes from [Open-Meteo](https://open-meteo.com) under CC BY
 geocoding, on [GeoNames](https://www.geonames.org) data (CC BY 4.0).
 
 `tests/e2e/vinput/` holds two Wayland protocol files (virtual keyboard,
-wlroots virtual pointer), each under its own MIT licence, notices intact.
+wlroots virtual pointer), each under its own MIT license, notices intact.
 
-`THIRD_PARTY_NOTICES.md` lists the files here that are others' work and where
-their licence texts are.
+`THIRD-PARTY-NOTICES` lists the files here that are others' work and where
+their license texts are.
 
 Programs and services are named only to say what this configuration works
 with; their names belong to their owners.
 
 ## License
 
-[0BSD](LICENSE), but for the two protocol files above. It sits with
-everything used: the MIT files keep their notices, which is all MIT asks;
-colour values and code points carry no terms; fonts, icons and weather data
-are installed or fetched separately, never shipped here; and the programs
-and libraries it configures or calls (BSD, MIT, LGPL and GPL) come from the
-distribution unmodified, so running or importing them puts no terms on
-these files.
+[0BSD](LICENSE), except for the third-party files listed in
+`THIRD-PARTY-NOTICES`: the recolored Lucide/Feather line icons in
+`kde/icons/SpaceduckLines/` (ISC and MIT, with their license text beside
+them) and the two Wayland protocol files in `tests/e2e/vinput/` (MIT,
+notices intact). Color values and code points carry no terms; fonts, file
+icons (Material Icon Theme), and weather data are installed or fetched
+separately, never shipped here; and the programs and libraries this
+configuration invokes (BSD, MIT, LGPL, and GPL) come from the distribution
+unmodified, so running or importing them puts no terms on these files.

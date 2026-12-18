@@ -266,7 +266,7 @@ check("the lock names Lucide's official repository, one tag and one commit",
 check("every source of the theme has its Git id and SHA-256 in the lock",
       all(re.fullmatch(r"file [0-9a-f]{40} [0-9a-f]{64} \S+", row) for row in lock.splitlines() if row.startswith("file ")) and lock.count("\nfile ") > 50)
 check("the third-party notices name what the repository carries",
-      all(word in (repo / "THIRD_PARTY_NOTICES.md").read_text() for word in ("Lucide", "Feather", "kde/icons/SpaceduckLines/LICENSE", "tests/e2e/vinput/")))
+      all(word in (repo / "THIRD-PARTY-NOTICES").read_text() for word in ("Lucide", "Feather", "kde/icons/SpaceduckLines/LICENSE", "tests/e2e/vinput/")))
 check("KDE is pointed at the line icons", re.search(r"^\[Icons\]\n(#.*\n)*Theme=SpaceduckLines$", (repo / "kde/kdeglobals").read_text(), re.M) is not None)
 # Chrome draws GTK's window buttons at the next whole scale on a fractional screen and,
 # when the picture outgrows the button, stretches it over the whole button (gtk/gtk-3.0.css).

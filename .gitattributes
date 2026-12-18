@@ -1,0 +1,9 @@
+# Normalize line endings to LF across platforms on checkout and commit.
+* text=auto eol=lf
+
+# Binary images.
+*.png binary
+
+# Vendored icons and protocol definitions stay out of language statistics.
+kde/icons/SpaceduckLines/** linguist-vendored=true
+tests/e2e/vinput/*.xml linguist-vendored=true
